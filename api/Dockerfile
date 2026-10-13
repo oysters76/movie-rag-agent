@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir .
 
 COPY alembic.ini ./
 COPY migrations ./migrations
+COPY seeds ./seeds
 COPY app ./app
 
 RUN useradd --create-home appuser && chown -R appuser:appuser /app

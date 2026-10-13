@@ -25,7 +25,11 @@ deployment environment before deploying.
 Health endpoints are available at `/api/v1/health/live` (process liveness) and
 `/api/v1/health/ready` (database readiness).
 
-Apply database migrations inside the API container:
+Compose runs database migrations before starting the API. The migration creates
+the `movies` table and seeds it from the versioned CSV at
+`api/seeds/movies.csv`, so each fresh database gets the same 4,803 movie rows.
+For an existing deployment, rebuild the API image with the included seed file
+and apply migrations before starting the API:
 
 ```sh
 docker compose exec api alembic upgrade head
