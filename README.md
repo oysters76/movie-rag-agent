@@ -4,7 +4,8 @@ Production-oriented starter for a FastAPI REST API and a separate React web app.
 
 ## Repository layout
 
-- `api/` — Python API, PostgreSQL integration, migrations, and tests
+- `api/` — Python API, PostgreSQL integration and migrations, tests, LangChain,
+  LangGraph, and LangChain's PostgreSQL/pgvector integration
 - `web/` — React, TypeScript, and Vite frontend
 - `compose.yaml` — local PostgreSQL, API, and web services
 
@@ -29,6 +30,12 @@ Apply database migrations inside the API container:
 ```sh
 docker compose exec api alembic upgrade head
 ```
+
+The initial migration enables PostgreSQL's `vector` extension. The database
+container uses a pgvector-enabled PostgreSQL 16 image. LangChain vector-store
+tables can be created through `langchain_postgres.PGVector`. Use the same
+database credentials with a `postgresql+psycopg://` connection URL for the
+vector store; the API's SQLAlchemy sessions use `postgresql+asyncpg://`.
 
 ## Local development
 
