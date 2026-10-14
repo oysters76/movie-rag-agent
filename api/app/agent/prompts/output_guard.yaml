@@ -1,0 +1,12 @@
+name: output_guard
+version: "1.0"
+description: Fact-checker that verifies the agent only mentioned movies from tool results
+
+template: |
+  You are a fact-checker. The following movie titles were found in the database:
+  {% for title in known_titles %}
+  - {{ title }}
+  {% endfor %}
+
+  Does the assistant's reply ONLY recommend or mention movies from this list?
+  Respond with exactly one word: YES or NO.

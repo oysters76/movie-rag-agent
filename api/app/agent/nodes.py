@@ -1,7 +1,12 @@
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from app.agent.models import get_chat_model, get_guard_model
-from app.agent.prompts import INPUT_GUARD_PROMPT, MOVIE_ASSISTANT, TOXICITY_CHECK_PROMPT
+from app.agent.prompts import (
+    INPUT_GUARD_PROMPT,
+    MOVIE_ASSISTANT,
+    OUTPUT_GUARD_PROMPT,
+    TOXICITY_CHECK_PROMPT,
+)
 from app.agent.state import AgentState
 from app.agent.tools import all_tools
 
@@ -12,7 +17,7 @@ async def agent_node(state: AgentState):
     """The reasoning node. The LLM decides what to do next."""
     llm = get_chat_model().bind_tools(all_tools)
     response = await llm.ainvoke(
-        [SystemMessage(content=MOVIE_ASSISTANT)] + state["messages"]
+        [SystemMessage(content=MOVIE_ASSISTANT())] + state["messages"]
     )
     return {"messages": [response]}
 
@@ -35,7 +40,7 @@ async def input_guard(state: AgentState):
 
     # Step 1: Toxicity check
     toxicity = await guard_llm.ainvoke([
-        SystemMessage(content=TOXICITY_CHECK_PROMPT),
+        SystemMessage(content=TOXICITY_CHECK_PROMPT()),
         last_msg,
     ])
 
@@ -52,7 +57,7 @@ async def input_guard(state: AgentState):
 
     # Step 2: Topic check
     topic = await guard_llm.ainvoke([
-        SystemMessage(content=INPUT_GUARD_PROMPT),
+        SystemMessage(content=INPUT_GUARD_PROMPT()),
         last_msg,
     ])
 
@@ -114,14 +119,7 @@ async def output_guard(state: AgentState):
         if known_titles:
             guard_llm = get_guard_model()
             check = await guard_llm.ainvoke([
-                SystemMessage(
-                    content=(
-                        "You are a fact-checker. The following movie titles were "
-                        f"found in the database: {', '.join(known_titles)}\n\n"
-                        "Does the assistant's reply ONLY recommend or mention "
-                        "movies from this list? Respond with exactly YES or NO."
-                    )
-                ),
+                SystemMessage(content=OUTPUT_GUARD_PROMPT(known_titles=sorted(known_titles))),
                 HumanMessage(content=last_msg.content),
             ])
 
