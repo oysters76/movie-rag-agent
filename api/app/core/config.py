@@ -1,6 +1,6 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -11,6 +11,18 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "http://localhost:8080",
     ]
+    # ── Main agent model ──
+    chat_model_provider: Literal["google", "openai"] = "google"
+    chat_model_name: str = ""
+    google_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
+
+    # ── Guard model (cheap/fast, used for classification) ──
+    guard_model_provider: Literal["google", "openai"] | None = None
+    guard_model_name: str | None = None
+
+    # ── Rate limiting ──
+    rate_limit_rpm: int = 20  # requests per minute per IP
 
     model_config = SettingsConfigDict(
         env_file=".env",
