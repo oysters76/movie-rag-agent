@@ -21,6 +21,19 @@ class Settings(BaseSettings):
     guard_model_provider: Literal["google", "openai"] | None = None
     guard_model_name: str | None = None
 
+    # ── Embedding model (used for RAG ingestion + retrieval) ──
+    embedding_provider: Literal["google", "openai"] = "openai"
+    embedding_model_name: str = "text-embedding-3-small"
+    embedding_dimensions: int = 1536
+
+    # ── Auth ──
+    jwt_secret_key: SecretStr = SecretStr("change-me-in-production")
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60 * 24  # 24 hours
+
+    # ── Document upload ──
+    max_upload_size_mb: int = 10
+
     # ── Rate limiting ──
     rate_limit_rpm: int = 20  # requests per minute per IP
 

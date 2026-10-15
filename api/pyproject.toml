@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.13",
     "asyncpg>=0.29",
+    "bcrypt>=4.2",
     "fastapi>=0.115",
     "jinja2>=3.1",
     "langchain>=1.4.5",
@@ -17,10 +18,14 @@ dependencies = [
     "langchain-openai>=1.7.1",
     "langchain-postgres>=0.0.19",
     "langgraph>=1.2.15",
+    "pgvector>=0.3",
     "pydantic-settings>=2.7",
+    "python-jose[cryptography]>=3.3",
+    "python-multipart>=0.0.7",
     "pyyaml>=6.0",
     "sqlalchemy[asyncio]>=2.0",
     "uvicorn[standard]>=0.30",
+    "email-validator>=2.1"
 ]
 
 [project.optional-dependencies]
@@ -28,12 +33,23 @@ dev = [
     "httpx>=0.27",
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
+    "pytest-timeout>=2.3",
     "ruff>=0.7",
 ]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = [
+    "unit: Layer 1 - pure logic, no LLM, no DB",
+    "db: Layer 2 - needs test database",
+    "integration: Layer 3 - graph flow with mocked LLM",
+    "e2e: Layer 4 - full graph with real LLM (slow, costs money)",
+    "eval: Layer 5 - LLM-as-judge evaluation (slow, costs money)",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:langchain.*",
+]
 
 [tool.ruff]
 line-length = 100
@@ -41,6 +57,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"] 
 
 [tool.setuptools.packages.find]
 include = ["app*"]
