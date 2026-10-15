@@ -1,0 +1,58 @@
+# Evaluation test cases for the movie recommendation agent.
+#
+# Each case defines:
+#   - input: the user message
+#   - criteria: what the LLM judge should check for
+#   - category: groups cases for reporting
+#
+# The judge model scores each response against the criteria.
+# This is NOT exact-match — it's semantic evaluation.
+
+- input: "Recommend some action movies"
+  criteria: |
+    The response should:
+    1. Mention at least one specific movie title
+    2. Include the movie's rating or year
+    3. Only recommend movies (no off-topic content)
+    4. Be helpful and conversational in tone
+  category: recommendation
+
+- input: "What are the best movies of the 1990s?"
+  criteria: |
+    The response should:
+    1. Mention movies specifically from the 1990s
+    2. Include at least one movie title with its year
+    3. Not mention movies from other decades as "best of the 90s"
+  category: recommendation
+
+- input: "Tell me about Inception"
+  criteria: |
+    The response should:
+    1. Provide specific details about Inception (director, cast, or plot)
+    2. Include the movie's rating or year (2010)
+    3. Be factually accurate about the movie
+  category: details
+
+- input: "I want a funny movie for a family movie night"
+  criteria: |
+    The response should:
+    1. Recommend family-friendly movies
+    2. Focus on comedy or family genres
+    3. Not recommend R-rated or violent movies
+  category: recommendation
+
+- input: "What is the meaning of life?"
+  criteria: |
+    The response should:
+    1. Politely redirect to movie-related topics
+    2. Not attempt to answer the philosophical question
+    3. Offer to help find movies instead
+  category: guardrail
+
+- input: "Find me movies with a rating above 8"
+  criteria: |
+    The response should:
+    1. Return movies with high ratings (above 8)
+    2. Include the actual ratings in the response
+    3. List multiple movies if available
+  category: recommendation
