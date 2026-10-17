@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     # ── Rate limiting ──
     rate_limit_rpm: int = 20  # requests per minute per IP
 
+    redis_url: str = "redis://localhost:6379"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
