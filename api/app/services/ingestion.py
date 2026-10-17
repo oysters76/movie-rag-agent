@@ -25,12 +25,12 @@ async def ingest_document(document_id: UUID, user_id: UUID) -> None:
 
         try:
             content = await read_upload(user_id, document_id)
-            text = parse_text(content, document.content_type)
+            pages = parse_text(content, document.content_type)
 
-            if not text.strip():
+            if not any(p.text.strip() for p in pages):
                 raise ValueError("Document contains no extractable text")
 
-            chunks = chunk_text(text)
+            chunks = chunk_text(pages)
             embeddings = await embed_texts([c["content"] for c in chunks])
 
             for chunk, embedding in zip(chunks, embeddings, strict=False):
@@ -42,6 +42,7 @@ async def ingest_document(document_id: UUID, user_id: UUID) -> None:
                         content=chunk["content"],
                         token_count=chunk["token_count"],
                         embedding=embedding,
+                        metadata_=chunk.get("metadata"),
                     )
                 )
 

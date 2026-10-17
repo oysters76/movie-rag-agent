@@ -18,6 +18,8 @@ dependencies = [
     "langchain-openai>=1.7.1",
     "langchain-postgres>=0.0.19",
     "langgraph>=1.2.15",
+    "langgraph-checkpoint-postgres>=2.0.0",
+    "psycopg[binary]>=3.1",
     "pgvector>=0.3",
     "pydantic-settings>=2.7",
     "python-jose[cryptography]>=3.3",
@@ -29,6 +31,7 @@ dependencies = [
     "arq>=0.26",
     "pypdf>=4.0",
     "langchain-text-splitters>=0.3",
+    "flashrank>=0.2",
 ]
 
 [project.optional-dependencies]

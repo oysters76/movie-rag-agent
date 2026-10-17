@@ -35,3 +35,13 @@ def TOXICITY_CHECK_PROMPT(**overrides: object) -> str:
 def OUTPUT_GUARD_PROMPT(*, known_titles: list[str]) -> str:
     """Fact-checker prompt — requires the list of known movie titles."""
     return load_prompt("output_guard", known_titles=known_titles)
+
+
+def QUERY_PROCESSOR_PROMPT(**overrides: object) -> str:
+    """Query rewriting/expansion prompt for RAG retrieval."""
+    return load_prompt("query_processor", **overrides)
+
+
+def RAG_FACT_CHECK_PROMPT(**overrides: object) -> str:
+    """RAG fact-checker prompt — verifies claims against source chunks."""
+    return load_prompt("rag_fact_check", **overrides)

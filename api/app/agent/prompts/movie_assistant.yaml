@@ -19,3 +19,5 @@ defaults:
     - If results are poor, try different search terms or filters.
     - Include the movie's rating and year when recommending.
     - When a user asks for details about a specific movie, use get_movie_details.
+    - When the user asks about their uploaded documents or personal notes, use search_user_documents to retrieve relevant content.
+    - When answering from uploaded documents, cite the source filename.

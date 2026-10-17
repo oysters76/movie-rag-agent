@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     # ── Document upload ──
     max_upload_size_mb: int = 10
 
+    # ── RAG retrieval & reranking ──
+    retrieval_top_k: int = 10
+    rerank_top_k: int = 5
+    rerank_threshold: float = 0.3
+    max_expanded_queries: int = 3
+    fact_check_mode: str = "lenient"  # "strict" or "lenient"
+
     # ── Rate limiting ──
     rate_limit_rpm: int = 20  # requests per minute per IP
 

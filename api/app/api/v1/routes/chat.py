@@ -1,4 +1,5 @@
 import time
+import uuid
 from collections import defaultdict
 
 from fastapi import APIRouter, HTTPException, Request
@@ -22,7 +23,6 @@ def _check_rate_limit(client_ip: str) -> None:
     now = time.time()
     window_start = now - 60
 
-    # Drop timestamps older than 1 minute
     timestamps = _request_log[client_ip]
     _request_log[client_ip] = [t for t in timestamps if t > window_start]
 
@@ -40,6 +40,10 @@ def _check_rate_limit(client_ip: str) -> None:
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
+    thread_id: str | None = Field(
+        default=None,
+        description="Conversation thread ID. Omit to start a new conversation.",
+    )
 
     @field_validator("message")
     @classmethod
@@ -50,8 +54,19 @@ class ChatRequest(BaseModel):
         return value
 
 
+class CitationItem(BaseModel):
+    source: str
+    chunk_index: int
+    page: int | None = None
+    excerpt: str
+    confidence: float
+
+
 class ChatResponse(BaseModel):
     reply: str
+    thread_id: str
+    citations: list[CitationItem] = Field(default_factory=list)
+    fact_check_passed: bool | None = None
 
 
 # ── Endpoint ──────────────────────────────────────────────────
@@ -59,12 +74,33 @@ class ChatResponse(BaseModel):
 
 @router.post("/message", response_model=ChatResponse)
 async def send_message(request: ChatRequest, raw_request: Request) -> ChatResponse:
-    # Rate limit by client IP
     client_ip = raw_request.client.host if raw_request.client else "unknown"
     _check_rate_limit(client_ip)
 
-    result = await chat_graph.ainvoke({
-        "messages": [HumanMessage(content=request.message)]
-    })
+    thread_id = request.thread_id or str(uuid.uuid4())
+
+    config = {"configurable": {"thread_id": thread_id}}
+
+    result = await chat_graph.ainvoke(
+        {"messages": [HumanMessage(content=request.message)]},
+        config=config,
+    )
     reply = result["messages"][-1].content
-    return ChatResponse(reply=reply)
+
+    citations = [
+        CitationItem(
+            source=c["filename"],
+            chunk_index=c["chunk_index"],
+            page=c.get("page_number"),
+            excerpt=c["excerpt"],
+            confidence=c["confidence"],
+        )
+        for c in result.get("citations", [])
+    ]
+
+    return ChatResponse(
+        reply=reply,
+        thread_id=thread_id,
+        citations=citations,
+        fact_check_passed=result.get("fact_check_passed"),
+    )

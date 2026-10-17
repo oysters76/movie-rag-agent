@@ -22,7 +22,7 @@ pytestmark = pytest.mark.integration
 class TestOutputGuard:
     async def test_passes_when_reply_matches_tools(self, make_guard_model, monkeypatch):
         guard = make_guard_model(["YES - all titles are from the database"])
-        monkeypatch.setattr("app.agent.nodes.get_guard_model", lambda: guard)
+        monkeypatch.setattr("app.agent.nodes_legacy.get_guard_model", lambda: guard)
 
         state = {
             "messages": [
@@ -42,7 +42,7 @@ class TestOutputGuard:
         self, make_guard_model, monkeypatch
     ):
         guard = make_guard_model(["NO - mentions Avatar which is not in results"])
-        monkeypatch.setattr("app.agent.nodes.get_guard_model", lambda: guard)
+        monkeypatch.setattr("app.agent.nodes_legacy.get_guard_model", lambda: guard)
 
         state = {
             "messages": [
