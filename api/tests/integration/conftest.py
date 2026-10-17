@@ -18,10 +18,139 @@ For tool-calling tests, include `tool_calls` on the AIMessage — LangGraph's
 ToolNode will execute the real tool and feed the result back.
 """
 
+import uuid
+from datetime import UTC, datetime
+
 import pytest
+from httpx import ASGITransport, AsyncClient
 from langchain_community.chat_models.fake import FakeListChatModel, FakeMessagesListChatModel
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
+
+from app.core.dependencies import get_current_user
+from app.core.security import hash_password
+from app.db.models import User
+from app.db.session import get_db_session
+from app.main import app
+
+
+# ── Fake async DB session ────────────────────────────────────
+
+
+class FakeResult:
+    """Mimics SQLAlchemy's async Result for scalar and scalars access."""
+
+    def __init__(self, items: list):
+        self._items = items
+
+    def scalar_one_or_none(self):
+        return self._items[0] if self._items else None
+
+    def scalar_one(self):
+        return self._items[0]
+
+    def scalars(self):
+        return self
+
+    def all(self):
+        return list(self._items)
+
+
+class FakeAsyncSession:
+    """In-memory session stub for route-level integration tests.
+
+    Call queue_result() before each expected execute() to script what
+    the query returns — same idea as scripting LLM responses above.
+    """
+
+    def __init__(self):
+        self._added: list = []
+        self._deleted: list = []
+        self._execute_queue: list[FakeResult] = []
+
+    def queue_result(self, *items):
+        self._execute_queue.append(FakeResult(list(items)))
+
+    def add(self, obj):
+        self._added.append(obj)
+
+    async def commit(self):
+        pass
+
+    async def refresh(self, obj):
+        if hasattr(obj, "id") and obj.id is None:
+            object.__setattr__(obj, "id", uuid.uuid4())
+        if hasattr(obj, "created_at") and obj.created_at is None:
+            object.__setattr__(obj, "created_at", datetime.now(UTC))
+        if hasattr(obj, "status"):
+            try:
+                val = obj.status
+            except Exception:
+                val = None
+            if not val:
+                object.__setattr__(obj, "status", "pending")
+        if hasattr(obj, "chunk_count"):
+            try:
+                val = obj.chunk_count
+            except Exception:
+                val = None
+            if not val:
+                object.__setattr__(obj, "chunk_count", 0)
+
+    async def execute(self, stmt, params=None):
+        if self._execute_queue:
+            return self._execute_queue.pop(0)
+        return FakeResult([])
+
+    async def delete(self, obj):
+        self._deleted.append(obj)
+
+    async def get(self, model, pk):
+        for obj in self._added:
+            if isinstance(obj, model) and obj.id == pk:
+                return obj
+        return None
+
+
+# ── Auth and client fixtures ─────────────────────────────────
+
+FAKE_USER_ID = uuid.UUID("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
+
+
+@pytest.fixture()
+def fake_user():
+    return User(
+        id=FAKE_USER_ID,
+        email="testuser@example.com",
+        hashed_password=hash_password("testpassword"),
+    )
+
+
+@pytest.fixture()
+def override_auth(fake_user):
+    app.dependency_overrides[get_current_user] = lambda: fake_user
+    yield fake_user
+    app.dependency_overrides.pop(get_current_user, None)
+
+
+@pytest.fixture()
+def fake_session():
+    session = FakeAsyncSession()
+
+    async def _override():
+        yield session
+
+    app.dependency_overrides[get_db_session] = _override
+    yield session
+    app.dependency_overrides.pop(get_db_session, None)
+
+
+@pytest.fixture()
+async def async_client():
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        yield client
 
 
 class FakeToolCallingModel(FakeMessagesListChatModel):
