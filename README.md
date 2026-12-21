@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oysters76/mcp-movies/actions/workflows/pr-tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/oysters76/mcp-movies/pr-tests.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
+  <a href="https://github.com/oysters76/movie-rag-agent/actions/workflows/pr-tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/oysters76/movie-rag-agent/pr-tests.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/badge/python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12+">
   <img src="https://img.shields.io/badge/LangGraph-agent-1C3C3C?style=flat-square" alt="LangGraph">
   <img src="https://img.shields.io/badge/Postgres-pgvector-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="Postgres and pgvector">
