@@ -1,5 +1,7 @@
 """Movie search tools."""
 
+import datetime
+
 from langchain_core.tools import tool
 from sqlalchemy import text
 
@@ -60,7 +62,7 @@ async def search_movies_by_rating(
 
     if year_from:
         conditions.append("release_date >= :year_from")
-        params["year_from"] = f"{year_from}-01-01"
+        params["year_from"] = datetime.date(year_from, 1, 1)
 
     where = " AND ".join(conditions)
     sql = text(f"""

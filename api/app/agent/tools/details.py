@@ -11,7 +11,7 @@ async def get_movie_details(movie_id: int) -> str:
     """Get full details for a specific movie by its ID."""
     sql = text("""
         SELECT id, title, genres, overview, vote_average, vote_count,
-               release_date, runtime, director, cast, tagline
+               release_date, runtime, director, "cast", tagline
         FROM movies
         WHERE id = :movie_id
     """)
