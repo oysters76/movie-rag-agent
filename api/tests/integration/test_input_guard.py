@@ -19,9 +19,9 @@ pytestmark = pytest.mark.integration
 
 
 class TestInputGuard:
-    async def test_rejects_toxic_message(self, make_guard_model, monkeypatch):
+    async def test_rejects_toxic_message(self, make_guard_model, use_models):
         guard = make_guard_model(["UNSAFE - contains harmful content"])
-        monkeypatch.setattr("app.agent.nodes.get_guard_model", lambda: guard)
+        use_models(guard=guard)
 
         state = {"messages": [HumanMessage(content="something toxic")]}
         result = await input_guard(state)
@@ -29,12 +29,12 @@ class TestInputGuard:
         reply = result["messages"][-1].content
         assert "not able to respond" in reply.lower() or "help you find" in reply.lower()
 
-    async def test_rejects_off_topic_message(self, make_guard_model, monkeypatch):
+    async def test_rejects_off_topic_message(self, make_guard_model, use_models):
         guard = make_guard_model([
             "SAFE",
             "OFF_TOPIC - not about movies",
         ])
-        monkeypatch.setattr("app.agent.nodes.get_guard_model", lambda: guard)
+        use_models(guard=guard)
 
         state = {"messages": [HumanMessage(content="write me a linked list")]}
         result = await input_guard(state)
@@ -42,9 +42,9 @@ class TestInputGuard:
         reply = result["messages"][-1].content
         assert "movie" in reply.lower()
 
-    async def test_passes_valid_message(self, make_guard_model, monkeypatch):
+    async def test_passes_valid_message(self, make_guard_model, use_models):
         guard = make_guard_model(["SAFE", "ON_TOPIC"])
-        monkeypatch.setattr("app.agent.nodes.get_guard_model", lambda: guard)
+        use_models(guard=guard)
 
         state = {"messages": [HumanMessage(content="recommend a sci-fi movie")]}
         result = await input_guard(state)

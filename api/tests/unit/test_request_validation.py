@@ -41,5 +41,8 @@ class TestChatRequest:
 
 class TestChatResponse:
     def test_valid_response(self):
-        resp = ChatResponse(reply="Here are some movies")
+        resp = ChatResponse(reply="Here are some movies", thread_id="thread-1")
         assert resp.reply == "Here are some movies"
+        assert resp.thread_id == "thread-1"
+        assert resp.citations == []
+        assert resp.fact_check_passed is None

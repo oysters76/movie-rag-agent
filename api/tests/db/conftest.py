@@ -21,10 +21,21 @@ import datetime
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 
-TEST_ENGINE = create_async_engine(settings.database_url, echo=False)
+# NullPool: pytest-asyncio gives each test its own event loop, and a pooled
+# asyncpg connection is bound to the loop that opened it.
+# The tests run in their own schema, so the 4,803 movies seeded by the
+# migrations don't change the results and the real table is never touched.
+TEST_SCHEMA = "layer2_tests"
+TEST_ENGINE = create_async_engine(
+    settings.database_url,
+    echo=False,
+    poolclass=NullPool,
+    connect_args={"server_settings": {"search_path": TEST_SCHEMA}},
+)
 TEST_SESSION_FACTORY = async_sessionmaker(TEST_ENGINE, expire_on_commit=False)
 
 SEED_MOVIES = [
@@ -116,20 +127,23 @@ def event_loop_policy():
 
 @pytest.fixture(scope="session", autouse=True)
 async def _seed_test_db():
-    """Create movies table (if not exists) and insert seed data once per session."""
+    """Create a fresh test schema with a movies table and seed it once per session."""
     async with TEST_ENGINE.begin() as conn:
+        await conn.execute(text(f"DROP SCHEMA IF EXISTS {TEST_SCHEMA} CASCADE"))
+        await conn.execute(text(f"CREATE SCHEMA {TEST_SCHEMA}"))
         await conn.execute(text("""
-            CREATE TABLE IF NOT EXISTS movies (
+            CREATE TABLE movies (
                 id INTEGER PRIMARY KEY,
+                csv_index INTEGER NOT NULL,
                 title TEXT,
                 original_title TEXT,
                 genres TEXT,
                 overview TEXT,
                 keywords TEXT,
-                vote_average REAL,
+                vote_average DOUBLE PRECISION,
                 vote_count INTEGER,
                 release_date DATE,
-                runtime INTEGER,
+                runtime DOUBLE PRECISION,
                 director TEXT,
                 "cast" TEXT,
                 tagline TEXT
@@ -137,22 +151,18 @@ async def _seed_test_db():
         """))
         for movie in SEED_MOVIES:
             await conn.execute(text("""
-                INSERT INTO movies (id, title, original_title, genres, overview,
+                INSERT INTO movies (id, csv_index, title, original_title, genres, overview,
                     keywords, vote_average, vote_count, release_date, runtime,
                     director, "cast", tagline)
-                VALUES (:id, :title, :original_title, :genres, :overview,
+                VALUES (:id, :id, :title, :original_title, :genres, :overview,
                     :keywords, :vote_average, :vote_count, :release_date,
                     :runtime, :director, :cast, :tagline)
-                ON CONFLICT (id) DO NOTHING
             """), movie)
 
     yield
 
     async with TEST_ENGINE.begin() as conn:
-        for movie in SEED_MOVIES:
-            await conn.execute(
-                text("DELETE FROM movies WHERE id = :id"), {"id": movie["id"]}
-            )
+        await conn.execute(text(f"DROP SCHEMA IF EXISTS {TEST_SCHEMA} CASCADE"))
 
 
 @pytest.fixture(autouse=True)

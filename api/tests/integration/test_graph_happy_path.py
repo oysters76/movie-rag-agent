@@ -23,14 +23,13 @@ pytestmark = [pytest.mark.integration, pytest.mark.timeout(15)]
 
 
 class TestGraphHappyPath:
-    async def test_simple_greeting(self, make_chat_model, make_guard_model, monkeypatch):
+    async def test_simple_greeting(self, make_chat_model, make_guard_model, use_models):
         """A greeting should pass guards and get a direct response (no tools)."""
         guard = make_guard_model(["SAFE", "ON_TOPIC", "YES"])
         chat = make_chat_model([
             AIMessage(content="Hello! I can help you find movies. What are you in the mood for?"),
         ])
-        monkeypatch.setattr("app.agent.nodes.get_guard_model", lambda: guard)
-        monkeypatch.setattr("app.agent.nodes.get_chat_model", lambda: chat)
+        use_models(chat=chat, guard=guard)
 
         result = await chat_graph.ainvoke(
             {"messages": [HumanMessage(content="hi")]}
@@ -39,11 +38,11 @@ class TestGraphHappyPath:
         assert len(final) > 0
 
     async def test_off_topic_never_reaches_agent(
-        self, make_guard_model, monkeypatch
+        self, make_guard_model, use_models
     ):
         """An off-topic message should be rejected by input guard; agent never runs."""
         guard = make_guard_model(["SAFE", "OFF_TOPIC"])
-        monkeypatch.setattr("app.agent.nodes.get_guard_model", lambda: guard)
+        use_models(guard=guard)
 
         result = await chat_graph.ainvoke(
             {"messages": [HumanMessage(content="write me a linked list in Python")]}

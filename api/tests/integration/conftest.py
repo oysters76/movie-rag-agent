@@ -18,13 +18,17 @@ For tool-calling tests, include `tool_calls` on the AIMessage — LangGraph's
 ToolNode will execute the real tool and feed the result back.
 """
 
+import importlib
 import uuid
 from datetime import UTC, datetime
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from langchain_community.chat_models.fake import FakeListChatModel, FakeMessagesListChatModel
 from langchain_core.language_models import BaseChatModel
+from langchain_core.language_models.fake_chat_models import (
+    FakeListChatModel,
+    FakeMessagesListChatModel,
+)
 from langchain_core.messages import AIMessage
 
 from app.core.dependencies import get_current_user
@@ -32,7 +36,6 @@ from app.core.security import hash_password
 from app.db.models import User
 from app.db.session import get_db_session
 from app.main import app
-
 
 # ── Fake async DB session ────────────────────────────────────
 
@@ -187,3 +190,27 @@ def make_guard_model():
         return FakeListChatModel(responses=responses)
 
     return _factory
+
+
+# Modules that import the model getters by name. Patching only
+# `app.agent.nodes` misses them, because each module holds its own reference.
+_MODEL_MODULES = {
+    "get_chat_model": ["app.agent.nodes_legacy", "app.agent.nodes.query_processor"],
+    "get_guard_model": ["app.agent.nodes_legacy", "app.agent.nodes.fact_checker"],
+}
+
+
+@pytest.fixture()
+def use_models(monkeypatch):
+    """Point every graph node at the given fake chat and/or guard model."""
+
+    def _apply(chat: BaseChatModel | None = None, guard: BaseChatModel | None = None) -> None:
+        for name, model in (("get_chat_model", chat), ("get_guard_model", guard)):
+            if model is None:
+                continue
+            for module in _MODEL_MODULES[name]:
+                # import_module, not a dotted string: app.agent.nodes re-exports
+                # functions named like its submodules, which shadow them.
+                monkeypatch.setattr(importlib.import_module(module), name, lambda m=model: m)
+
+    return _apply

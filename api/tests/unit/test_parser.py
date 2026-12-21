@@ -9,7 +9,7 @@ from io import BytesIO
 import pytest
 from pypdf import PdfWriter
 
-from app.services.parser import parse_text
+from app.services.parser import ParsedPage, parse_text
 
 pytestmark = pytest.mark.unit
 
@@ -87,27 +87,37 @@ def _make_pdf(*page_texts: str) -> bytes:
 
 class TestParseText:
     def test_plain_text_decoding(self):
-        assert parse_text(b"hello world", "text/plain") == "hello world"
+        assert parse_text(b"hello world", "text/plain") == [
+            ParsedPage(page_number=1, text="hello world")
+        ]
 
     def test_utf8_with_special_chars(self):
         text = "café résumé naïve"
-        assert parse_text(text.encode("utf-8"), "text/plain") == text
+        assert parse_text(text.encode("utf-8"), "text/plain") == [
+            ParsedPage(page_number=1, text=text)
+        ]
 
     def test_pdf_single_page(self):
         pdf_bytes = _make_pdf("Hello from PDF")
         result = parse_text(pdf_bytes, "application/pdf")
-        assert "Hello from PDF" in result
+        assert len(result) == 1
+        assert result[0].page_number == 1
+        assert "Hello from PDF" in result[0].text
 
     def test_pdf_multi_page(self):
         pdf_bytes = _make_pdf("Page one content", "Page two content")
         result = parse_text(pdf_bytes, "application/pdf")
-        assert "Page one content" in result
-        assert "Page two content" in result
+        assert [page.page_number for page in result] == [1, 2]
+        assert "Page one content" in result[0].text
+        assert "Page two content" in result[1].text
 
     def test_pdf_blank_page(self):
         pdf_bytes = _make_pdf("")
         result = parse_text(pdf_bytes, "application/pdf")
-        assert result.strip() == ""
+        assert len(result) == 1
+        assert result[0].text.strip() == ""
 
     def test_unknown_content_type_decodes_as_utf8(self):
-        assert parse_text(b"# Heading", "text/markdown") == "# Heading"
+        assert parse_text(b"# Heading", "text/markdown") == [
+            ParsedPage(page_number=1, text="# Heading")
+        ]

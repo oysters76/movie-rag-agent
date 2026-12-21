@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field, field_validator
 
-from app.agent.graph import chat_graph
+from app.agent import graph as agent_graph
 from app.core.config import settings
 
 router = APIRouter()
@@ -81,7 +81,9 @@ async def send_message(request: ChatRequest, raw_request: Request) -> ChatRespon
 
     config = {"configurable": {"thread_id": thread_id}}
 
-    result = await chat_graph.ainvoke(
+    # Read the attribute at call time: the app lifespan swaps in a graph with
+    # the Postgres checkpointer after this module is imported.
+    result = await agent_graph.chat_graph.ainvoke(
         {"messages": [HumanMessage(content=request.message)]},
         config=config,
     )

@@ -2,7 +2,8 @@
 
 from typing import Annotated
 
-from langchain_core.tools import InjectedToolArg, tool
+from langchain_core.messages import ToolMessage
+from langchain_core.tools import InjectedToolArg, InjectedToolCallId, tool
 from langgraph.prebuilt import InjectedState
 from langgraph.types import Command
 from sqlalchemy import text
@@ -60,6 +61,7 @@ async def _vector_search(
 async def search_user_documents(
     query: str,
     user_id: Annotated[str | None, InjectedToolArg] = None,
+    tool_call_id: Annotated[str, InjectedToolCallId] = "",
     state: Annotated[dict, InjectedState] = None,
     top_k: int = 10,
 ) -> Command:
@@ -93,10 +95,13 @@ async def search_user_documents(
             update={
                 "retrieved_chunks": [],
                 "messages": [
-                    {
-                        "role": "tool",
-                        "content": "No relevant documents found. The user may not have uploaded any documents yet.",
-                    }
+                    ToolMessage(
+                        content=(
+                            "No relevant documents found. "
+                            "The user may not have uploaded any documents yet."
+                        ),
+                        tool_call_id=tool_call_id,
+                    )
                 ],
             }
         )
@@ -132,5 +137,6 @@ async def search_user_documents(
     return Command(
         update={
             "retrieved_chunks": structured_chunks,
+            "messages": [ToolMessage(content=display_text, tool_call_id=tool_call_id)],
         }
     )

@@ -22,7 +22,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.timeout(15)]
 
 class TestAgentToolLoop:
     async def test_agent_calls_tool_then_answers(
-        self, make_chat_model, make_guard_model, monkeypatch
+        self, make_chat_model, make_guard_model, use_models, monkeypatch
     ):
         """Agent should call search tool, get results, then produce final answer."""
         guard = make_guard_model(["SAFE", "ON_TOPIC", "YES"])
@@ -39,8 +39,7 @@ class TestAgentToolLoop:
             AIMessage(content="I found The Matrix! It's a great sci-fi film."),
         ])
 
-        monkeypatch.setattr("app.agent.nodes.get_guard_model", lambda: guard)
-        monkeypatch.setattr("app.agent.nodes.get_chat_model", lambda: chat)
+        use_models(chat=chat, guard=guard)
 
         async def fake_search(query: str, genre: str | None = None) -> str:
             return "[ID:9901] The Matrix (1999) — 8.7/10 | Action, Sci-Fi"
