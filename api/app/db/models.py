@@ -22,7 +22,9 @@ class User(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    documents: Mapped[list["Document"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
+    documents: Mapped[list["Document"]] = relationship(
+        back_populates="owner", cascade="all, delete-orphan"
+    )
 
 
 class Document(Base):
